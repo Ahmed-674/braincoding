@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrainCoding | Ultimate Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --radius: 0.75rem;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --input-bg: #ffffff;
+        }
+
+        body.dark-mode {
+            --bg-body: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --input-bg: #2d3748;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; transition: background 0.3s, color 0.3s; }
+        body { background: var(--bg-body); color: var(--text-main); line-height: 1.6; min-height: 100vh; overflow-x: hidden; }
+
+        .hidden { display: none !important; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 1rem; }
+        
+        nav { height: 70px; background: var(--bg-card); display: flex; align-items: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1000; box-shadow: var(--shadow); }
+        .nav-inner { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+
+        .profile-pic { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); cursor: pointer; background: #eee; }
+
+        .sidebar {
+            position: fixed; top: 0; width: 280px; height: 100%;
+            background: var(--bg-card); z-index: 2000; transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); padding: 1.5rem;
+            box-shadow: 0 0 20px rgba(0,0,0,0.2); overflow-y: auto;
+        }
+        body[dir="rtl"] .sidebar { right: -300px; }
+        body[dir="ltr"] .sidebar { left: -300px; }
+        body[dir="rtl"] .sidebar.open { right: 0; }
+        body[dir="ltr"] .sidebar.open { left: 0; }
+
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1500; display: none; backdrop-filter: blur(3px); }
+        .overlay.show { display: block; }
+
+        .sidebar-item { padding: 0.8rem 1rem; border-radius: 0.5rem; cursor: pointer; display: flex; align-items: center; gap: 12px; margin-bottom: 0.5rem; color: var(--text-main); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+        .sidebar-item:hover { background: var(--primary); color: white; }
+
+        .card { background: var(--bg-card); border-radius: var(--radius); border: 1px solid var(--border); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow); }
+        .btn { padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer; border: none; font-weight: 700; display: inline-flex; align-items: center; gap: 0.3rem; transition: 0.2s; font-size: 0.85rem; }
+        .btn-action { background: var(--primary); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-warning { background: var(--warning); color: white; }
+        .btn-outline { border: 1px solid var(--border); background: transparent; color: var(--text-main); }
+
+        .form-control { width: 100%; padding: 0.7rem; border: 1.5px solid var(--border); border-radius: 0.6rem; background: var(--input-bg); color: var(--text-main); margin-top: 5px; font-size: 0.9rem; outline: none; }
+        label { font-weight: 700; font-size: 0.8rem; color: var(--text-main); }
+
+        .admin-table-wrapper { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); margin-top: 1rem; }
+        .admin-table { width: 100%; border-collapse: collapse; min-width: 1000px; font-size: 0.85rem; }
+        .admin-table th, .admin-table td { padding: 0.8rem; text-align: right; border-bottom: 1px solid var(--border); }
+        .admin-table th { background: var(--bg-body); font-weight: 800; }
+
+        .comment-box { margin-top: 10px; border-right: 3px solid var(--primary); padding-right: 10px; margin-bottom: 5px; background: var(--bg-body); padding: 8px; border-radius: 5px; position: relative; }
+        .error-msg { background: var(--danger); color: white; padding: 10px; border-radius: 5px; margin-bottom: 15px; font-size: 0.85rem; display: none; }
+        .role-badge { padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; background: var(--primary); color: white; font-weight: bold; }
+        
+        .msg-bubble { padding: 10px; border-radius: 10px; margin-bottom: 10px; max-width: 80%; }
+        .msg-sent { background: var(--primary); color: white; margin-right: auto; }
+        .msg-received { background: var(--border); color: var(--text-main); margin-left: auto; }
+    </style>
+</head>
+<body class="dark-mode">
+
+<div id="overlay" class="overlay" onclick="app.ui.toggleSidebar()"></div>
+
+<div id="sidebar" class="sidebar">
+    <div style="text-align: center; margin-bottom: 1.5rem;">
+        <img id="side-photo" src="" class="profile-pic" style="width: 80px; height: 80px; border-width: 3px;" onclick="app.router.go('view-settings'); app.ui.toggleSidebar();">
+        <h3 id="side-name" style="margin-top: 10px; font-weight: 900; font-size: 1.1rem;"></h3>
+        <p id="side-role" class="role-badge" style="display:inline-block; margin-top:5px;"></p>
+    </div>
+    
+    <div class="sidebar-item" onclick="app.router.go('view-home'); app.ui.toggleSidebar();">🏠 <span data-t="home">الرئيسية</span></div>
+    <div class="sidebar-item" onclick="app.router.go('view-editor'); app.ui.toggleSidebar();">✍️ <span data-t="new_post">مقال جديد</span></div>
+    <div class="sidebar-item" onclick="app.router.go('view-messages'); app.ui.toggleSidebar();">📩 <span data-t="messages">الرسائل</span></div>
+    <div class="sidebar-item" onclick="app.router.go('view-contact'); app.ui.toggleSidebar();">📞 <span data-t="contact_admin">تواصل مع الإدارة</span></div>
+    <div class="sidebar-item" onclick="app.router.go('view-settings'); app.ui.toggleSidebar();">⚙️ <span data-t="settings">الإعدادات</span></div>
+    <div class="sidebar-item" onclick="app.router.go('view-about'); app.ui.toggleSidebar();">ℹ️ <span data-t="about">حول المنصة</span></div>
+
+    <div id="admin-links" class="hidden" style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 10px;">
+        <div class="sidebar-item" onclick="app.router.go('view-admin'); app.ui.toggleSidebar();" style="background: var(--text-main); color: var(--bg-card);">🛡️ <span data-t="admin_panel">لوحة التحكم</span></div>
+    </div>
+    
+    <hr style="margin: 1rem 0; opacity: 0.1;">
+    <div class="sidebar-item" onclick="app.auth.logout()" style="color: var(--danger);">🚪 <span data-t="logout">تسجيل الخروج</span></div>
+</div>
+
+<div id="app-root"></div>
+
+<!-- Login Template -->
+<template id="view-login">
+    <div class="container" style="max-width: 400px; padding-top: 10vh;">
+        <div class="card" style="text-align: center;">
+            <div style="margin-bottom: 20px; display: flex; justify-content: center; gap: 10px;">
+                <button onclick="app.ui.toggleLang('ar')" class="btn btn-outline" style="padding: 2px 8px;">AR</button>
+                <button onclick="app.ui.toggleLang('en')" class="btn btn-outline" style="padding: 2px 8px;">EN</button>
+                <button onclick="app.ui.toggleDark()" class="btn btn-outline" style="padding: 2px 8px;">🌙</button>
+            </div>
+            <h1 style="color: var(--primary); font-size: 2.2rem; font-weight: 900;">BrainCoding</h1>
+            <div id="login-error" class="error-msg"></div>
+            <form onsubmit="app.auth.login(event)" style="margin-top: 1.5rem;">
+                <div class="form-group"><label data-t="username">اسم المستخدم</label><input type="text" id="l-u" class="form-control" required></div>
+                <div class="form-group"><label data-t="password">كلمة المرور</label><input type="password" id="l-p" class="form-control" required></div>
+                <button type="submit" class="btn btn-action" style="width: 100%; height: 45px; margin-top: 1.5rem;" data-t="login">دخول</button>
+            </form>
+            <p style="margin-top: 1.5rem; font-size: 0.9rem;"><span data-t="no_account">ليس لديك حساب؟</span> <a href="javascript:void(0)" onclick="app.router.go('view-register')" style="color: var(--primary); font-weight: 800;" data-t="register_now">سجل الآن</a></p>
+        </div>
+    </div>
+</template>
+
+<!-- Register Template -->
+<template id="view-register">
+    <div class="container" style="max-width: 800px; padding: 2rem 0;">
+        <div class="card">
+            <h2 style="text-align: center; margin-bottom: 2rem; font-weight: 900;" data-t="register_title">إنشاء حساب جديد</h2>
+            <form onsubmit="app.auth.register(event)">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group"><label data-t="username">اسم المستخدم*</label><input type="text" id="r-u" class="form-control" required></div>
+                    <div class="form-group"><label data-t="real_name">الاسم الكامل*</label><input type="text" id="r-n" class="form-control" required></div>
+                    <div class="form-group"><label data-t="email">البريد الإلكتروني*</label><input type="email" id="r-e" class="form-control" required></div>
+                    <div class="form-group"><label data-t="phone">رقم الهاتف*</label><input type="tel" id="r-ph" class="form-control" required></div>
+                    <div class="form-group"><label data-t="country">الدولة*</label><select id="r-co" class="form-control" required></select></div>
+                    <div class="form-group"><label data-t="job">التخصص*</label><input type="text" id="r-job" class="form-control" required></div>
+                    <div class="form-group"><label data-t="password">كلمة المرور*</label><input type="password" id="r-p" class="form-control" required></div>
+                    <div class="form-group"><label data-t="confirm_pass">تأكيد كلمة المرور*</label><input type="password" id="r-pc" class="form-control" required></div>
+                </div>
+                <div class="form-group" style="margin-top:15px;">
+                    <label data-t="photo">الصورة الشخصية (اختياري)</label>
+                    <input type="file" id="r-img" class="form-control" accept="image/*">
+                </div>
+                <button type="submit" class="btn btn-action" style="width: 100%; height: 50px; margin-top: 1.5rem;" data-t="complete_reg">إكمال التسجيل</button>
+            </form>
+            <p style="text-align: center; margin-top: 1rem;"><a href="javascript:void(0)" onclick="app.router.go('view-login')" data-t="back">رجوع</a></p>
+        </div>
+    </div>
+</template>
+
+<!-- Home Template -->
+<template id="view-home">
+    <nav>
+        <div class="container nav-inner">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <button onclick="app.ui.toggleSidebar()" style="background:none; border:none; font-size: 1.5rem; cursor:pointer; color:var(--text-main);">☰</button>
+                <strong style="color: var(--primary); font-size: 1.4rem; font-weight: 900;">BrainCoding</strong>
+            </div>
+            <img id="top-photo" class="profile-pic" onclick="app.router.go('view-settings')">
+        </div>
+    </nav>
+    <div class="container" style="padding-top: 15px;">
+        <div id="category-bar" style="display:flex; gap:10px; overflow-x:auto; padding-bottom:10px;"></div>
+        <div id="articles-feed"></div>
+    </div>
+</template>
+
+<!-- Admin Panel -->
+<template id="view-admin">
+    <nav><div class="container nav-inner"><button onclick="app.router.go('view-home')" class="btn btn-outline" data-t="back">رجوع</button><strong data-t="admin_panel">لوحة التحكم</strong><span></span></div></nav>
+    <div class="container" style="padding: 1.5rem 0;">
+        
+        <div class="card">
+            <h3>📩 الرسائل والطلبات الواردة</h3>
+            <div id="adm-msgs" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+            <h3>📝 مراجعة المقالات</h3>
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead><tr><th>المقال</th><th>الكاتب</th><th>المشاهدات</th><th>الإجراء</th></tr></thead>
+                    <tbody id="adm-posts"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>👥 إدارة المستخدمين (بيانات كاملة)</h3>
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead><tr><th>الصورة</th><th>الاسم / يوزر</th><th>الباسورد</th><th>اتصال</th><th>الرتبة</th><th>المقالات</th><th>الإجراء</th></tr></thead>
+                    <tbody id="adm-users"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>📁 إدارة الأقسام</h3>
+            <div style="display:flex; gap:10px; margin-bottom:10px;">
+                <input type="text" id="new-cat-in" class="form-control" style="margin:0" placeholder="اسم القسم الجديد...">
+                <button onclick="app.admin.addCat()" class="btn btn-action">إضافة</button>
+            </div>
+            <div id="adm-cats" style="display:flex; flex-wrap:wrap; gap:10px;"></div>
+        </div>
+    </div>
+</template>
+
+<!-- Messages View -->
+<template id="view-messages">
+    <nav><div class="container nav-inner"><button onclick="app.router.go('view-home')" class="btn btn-outline" data-t="back">رجوع</button><strong data-t="messages">الرسائل</strong><span></span></div></nav>
+    <div class="container" style="max-width: 600px; padding: 2rem 0;">
+        <div class="card" id="user-msg-list">
+            <!-- Messages from admin will show here -->
+        </div>
+    </div>
+</template>
+
+<!-- Contact Admin View -->
+<template id="view-contact">
+    <nav><div class="container nav-inner"><button onclick="app.router.go('view-home')" class="btn btn-outline" data-t="back">رجوع</button><strong data-t="contact_admin">تواصل مع الإدارة</strong><span></span></div></nav>
+    <div class="container" style="max-width: 600px; padding: 2rem 0;">
+        <div class="card">
+            <label>اكتب رسالتك للأدمن</label>
+            <textarea id="contact-msg" class="form-control" style="height:150px;" placeholder="اكتب استفسارك أو طلبك هنا..."></textarea>
+            <button onclick="app.messaging.sendToAdmin()" class="btn btn-action" style="width:100%; margin-top:15px;">إرسال الرسالة</button>
+        </div>
+    </div>
+</template>
+
+<!-- Settings -->
+<template id="view-settings">
+    <nav><div class="container nav-inner"><button onclick="app.router.go('view-home')" class="btn btn-outline" data-t="back">إغلاق</button><strong data-t="settings">الإعدادات</strong><span></span></div></nav>
+    <div class="container" style="max-width: 600px; padding: 2rem 0;">
+        <div class="card" style="text-align: center;">
+            <img id="s-img-prev" style="width:120px; height:120px; border-radius:50%; object-fit:cover; border:3px solid var(--primary); margin-bottom: 1rem;">
+            
+            <div id="adm-sec" class="hidden" style="background:rgba(16,185,129,0.1); padding:1.5rem; border-radius:10px; margin-bottom:1.5rem; border:1px dashed var(--primary);">
+                <h4 style="margin-bottom:15px; color:var(--primary);">🔐 إعدادات الأدمن (تغيير الدخول)</h4>
+                <div class="form-group" style="text-align:right;"><label>يوزر المدير الجديد</label><input type="text" id="s-adm-u" class="form-control"></div>
+                <div class="form-group" style="text-align:right;"><label>باسورد المدير الجديد</label><input type="password" id="s-adm-p" class="form-control"></div>
+            </div>
+
+            <div class="form-group" style="text-align:right;"><label>الاسم الكامل</label><input type="text" id="s-name" class="form-control"></div>
+            <div class="form-group" style="text-align:right;"><label>تحديث الصورة</label><input type="file" id="s-img" class="form-control" accept="image/*"></div>
+            
+            <div style="display:flex; gap:10px; margin-top:1.5rem; justify-content:center;">
+                <button onclick="app.ui.toggleLang('ar')" class="btn btn-outline">AR</button>
+                <button onclick="app.ui.toggleLang('en')" class="btn btn-outline">EN</button>
+                <button onclick="app.ui.toggleDark()" class="btn btn-outline">🌓 الوضع الليلي</button>
+            </div>
+            <button onclick="app.settings.save()" class="btn btn-action" style="width:100%; height:50px; margin-top:1.5rem;">حفظ التغييرات</button>
+        </div>
+    </div>
+</template>
+
+<!-- About View -->
+<template id="view-about">
+    <nav><div class="container nav-inner"><button onclick="app.router.go('view-home')" class="btn btn-outline" data-t="back">رجوع</button><strong>حول المنصة</strong><span></span></div></nav>
+    <div class="container" style="max-width: 800px; padding: 2rem 0;">
+        <div class="card" style="text-align:center;">
+            <h1 style="color:var(--primary); font-weight:900;">BrainCoding</h1>
+            <p style="margin-top:20px;">منصة عربية متكاملة تهدف لإثراء المحتوى التقني والعلمي العربي عبر المقالات والمناقشات.</p>
+            <p style="margin-top:10px;">إصدار: 4.0.1 (Ultimate Pro Max)</p>
+        </div>
+    </div>
+</template>
+
+<!-- Editor -->
+<template id="view-editor">
+    <nav><div class="container nav-inner"><button onclick="app.router.go('view-home')" class="btn btn-outline" data-t="cancel">إلغاء</button><strong data-t="new_post">مقال جديد</strong><span></span></div></nav>
+    <div class="container" style="max-width: 800px; padding: 2rem 0;">
+        <div class="card">
+            <input type="text" id="ed-t" class="form-control" placeholder="عنوان المقال..." style="font-size: 1.5rem; font-weight: 900; margin-bottom: 1rem;">
+            <div style="display:flex; gap:10px; align-items:end; margin-bottom:1rem;">
+                <div style="flex:1;">
+                    <label>اختر القسم</label>
+                    <select id="ed-c" class="form-control"></select>
+                </div>
+                <button onclick="app.messaging.requestCat()" class="btn btn-outline" style="height:42px;">طلب قسم جديد</button>
+            </div>
+            <textarea id="ed-b" class="form-control" style="height: 300px;" placeholder="اكتب هنا..."></textarea>
+            <button onclick="app.blog.post()" class="btn btn-action" style="width:100%; height:50px; margin-top:1.5rem;">إرسال للمراجعة</button>
+        </div>
+    </div>
+</template>
+
+<script>
+    const ARAB_COUNTRIES = ["مصر", "السعودية", "الإمارات", "الأردن", "العراق", "المغرب", "الجزائر", "تونس", "ليبيا", "السودان", "اليمن", "عمان", "الكويت", "قطر", "البحرين", "فلسطين", "لبنان", "سوريا", "موريتانيا", "الصومال", "جيبوتي", "جزر القمر"];
+    const ROLES = ["عضو", "عضو مميز", "خبير", "محترف", "ادمن"];
+    const DEFAULT_IMG = "https://www.w3schools.com/howto/img_avatar.png";
+
+    const i18n = {
+        ar: { home: "الرئيسية", new_post: "مقال جديد", settings: "الإعدادات", admin_panel: "لوحة التحكم", logout: "تسجيل الخروج", login: "دخول", username: "اسم المستخدم", password: "كلمة المرور", no_account: "ليس لديك حساب؟", register_now: "سجل الآن", register_title: "حساب جديد", real_name: "الاسم الكامل", email: "البريد الإلكتروني", phone: "رقم الهاتف", country: "الدولة", job: "التخصص", confirm_pass: "تأكيد كلمة المرور", photo: "الصورة", complete_reg: "إكمال التسجيل", back: "رجوع", cancel: "إلغاء", login_fail: "خطأ في اسم المستخدم أو كلمة المرور!", messages: "الرسائل", contact_admin: "تواصل مع الإدارة", about: "حول المنصة" },
+        en: { home: "Home", new_post: "New Post", settings: "Settings", admin_panel: "Admin Panel", logout: "Logout", login: "Login", username: "Username", password: "Password", no_account: "No account?", register_now: "Register", register_title: "New Account", real_name: "Full Name", email: "Email", phone: "Phone", country: "Country", job: "Profession", confirm_pass: "Confirm", photo: "Photo", complete_reg: "Register", back: "Back", cancel: "Cancel", login_fail: "Invalid credentials!", messages: "Messages", contact_admin: "Contact Admin", about: "About Us" }
+    };
+
+    const DB = {
+        data: {
+            users: [{ user:'admin', pass:'admin123', name:'المدير العام', role:'ادمن', photo:DEFAULT_IMG, status:'active', email:'admin@bc.com', phone:'000', country:'مصر' }],
+            articles: [],
+            categories: [{ id: 1, name: 'برمجة' }, { id: 2, name: 'ذكاء اصطناعي' }],
+            messages: [],
+            config: { lang: 'ar', dark: true }
+        },
+        init() {
+            const saved = localStorage.getItem('bc_ultimate_v5');
+            if(saved) this.data = JSON.parse(saved);
+            this.save();
+        },
+        save() { localStorage.setItem('bc_ultimate_v5', JSON.stringify(this.data)); }
+    };
+
+    const App = {
+        user: null,
+        activeCat: null,
+
+        init() {
+            DB.init();
+            this.ui.applyTheme();
+            this.router.handle();
+            window.onhashchange = () => this.router.handle();
+        },
+
+        auth: {
+            login(e) {
+                e.preventDefault();
+                const u = document.getElementById('l-u').value;
+                const p = document.getElementById('l-p').value;
+                const errDiv = document.getElementById('login-error');
+                
+                const f = DB.data.users.find(x => x.user === u && x.pass === p);
+                if(!f) {
+                    errDiv.innerText = i18n[DB.data.config.lang].login_fail;
+                    errDiv.style.display = 'block';
+                    return;
+                }
+                if(f.status === 'suspended') return alert('الحساب معلق مؤقتاً.');
+                
+                App.user = f; 
+                App.router.go('view-home');
+                if(f.status === 'warned') alert('تنبيه: لقد تلقيت تحذيراً من الإدارة.');
+            },
+            async register(e) {
+                e.preventDefault();
+                const imgFile = document.getElementById('r-img').files[0];
+                let pData = DEFAULT_IMG;
+                if(imgFile) pData = await App.ui.fileToBase64(imgFile);
+
+                const newUser = {
+                    user: document.getElementById('r-u').value,
+                    pass: document.getElementById('r-p').value,
+                    name: document.getElementById('r-n').value,
+                    email: document.getElementById('r-e').value,
+                    phone: document.getElementById('r-ph').value,
+                    country: document.getElementById('r-co').value,
+                    role: 'عضو', photo: pData, status: 'active'
+                };
+                DB.data.users.push(newUser); DB.save(); alert('تم التسجيل بنجاح!'); App.router.go('view-login');
+            },
+            logout() { App.user = null; App.router.go('view-login'); }
+        },
+
+        blog: {
+            post() {
+                const t = document.getElementById('ed-t').value;
+                const b = document.getElementById('ed-b').value;
+                const c = document.getElementById('ed-c').value;
+                if(!t || !b) return alert('أكمل بيانات المقال');
+                DB.data.articles.unshift({
+                    id: Date.now(), title: t, body: b, cat: parseInt(c),
+                    author: App.user.user, authorName: App.user.name,
+                    status: 'pending', views: 0, likes: [], comments: [],
+                    date: new Date().toLocaleDateString()
+                });
+                DB.save(); alert('بانتظار موافقة الأدمن.'); App.router.go('view-home');
+            },
+            like(id) {
+                const a = DB.data.articles.find(x => x.id === id);
+                if(!a.likes.includes(App.user.user)) a.likes.push(App.user.user);
+                else a.likes = a.likes.filter(u => u !== App.user.user);
+                DB.save(); App.router.handle();
+            },
+            comment(id) {
+                const txt = prompt('اكتب تعليقك:');
+                if(!txt) return;
+                const a = DB.data.articles.find(x => x.id === id);
+                a.comments.push({ id: Date.now(), user: App.user.user, name: App.user.name, text: txt });
+                DB.save(); App.router.handle();
+            }
+        },
+
+        messaging: {
+            sendToAdmin() {
+                const txt = document.getElementById('contact-msg').value;
+                if(!txt) return;
+                DB.data.messages.push({ id: Date.now(), from: App.user.user, fromName: App.user.name, to: 'admin', text: txt, type: 'chat', date: new Date().toLocaleString() });
+                DB.save(); alert('تم الإرسال للأدمن بنجاح'); App.router.go('view-home');
+            },
+            requestCat() {
+                const n = prompt('ما هو اسم القسم الذي تقترحه؟');
+                if(!n) return;
+                DB.data.messages.push({ id: Date.now(), from: App.user.user, fromName: App.user.name, to: 'admin', text: n, type: 'cat_request', date: new Date().toLocaleString() });
+                DB.save(); alert('تم إرسال طلب القسم للإدارة');
+            },
+            reply(toUser) {
+                const txt = prompt(`الرد على ${toUser}:`);
+                if(!txt) return;
+                DB.data.messages.push({ id: Date.now(), from: 'admin', fromName: 'الإدارة', to: toUser, text: txt, type: 'chat', date: new Date().toLocaleString() });
+                DB.save(); App.router.handle();
+            }
+        },
+
+        admin: {
+            approve(id) { 
+                const a = DB.data.articles.find(x => x.id === id);
+                a.status = 'approved'; DB.save(); App.router.handle();
+            },
+            delPost(id) {
+                DB.data.articles = DB.data.articles.filter(x => x.id !== id);
+                DB.save(); App.router.handle();
+            },
+            updateUser(u, key, val) {
+                const usr = DB.data.users.find(x => x.user === u);
+                usr[key] = val; DB.save(); App.router.handle();
+            },
+            delUser(u) {
+                if(u === 'admin') return;
+                DB.data.users = DB.data.users.filter(x => x.user !== u);
+                DB.save(); App.router.handle();
+            },
+            addCat() {
+                const n = document.getElementById('new-cat-in').value;
+                if(!n) return;
+                DB.data.categories.push({ id: Date.now(), name: n });
+                DB.save(); App.router.handle();
+            },
+            delCat(id) {
+                DB.data.categories = DB.data.categories.filter(x => x.id !== id);
+                DB.save(); App.router.handle();
+            },
+            delComment(artId, comId) {
+                const a = DB.data.articles.find(x => x.id === artId);
+                a.comments = a.comments.filter(c => c.id !== comId);
+                DB.save(); App.router.handle();
+            }
+        },
+
+        settings: {
+            async save() {
+                App.user.name = document.getElementById('s-name').value;
+                const f = document.getElementById('s-img').files[0];
+                if(f) App.user.photo = await App.ui.fileToBase64(f);
+                if(App.user.role === 'ادمن') {
+                    const newU = document.getElementById('s-adm-u').value;
+                    const newP = document.getElementById('s-adm-p').value;
+                    if(newU) App.user.user = newU;
+                    if(newP) App.user.pass = newP;
+                }
+                DB.save(); alert('تم الحفظ'); App.router.go('view-home');
+            }
+        },
+
+        ui: {
+            fileToBase64(f) { return new Promise(r => { const rd = new FileReader(); rd.onload = () => r(rd.result); rd.readAsDataURL(f); }); },
+            toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('overlay').classList.toggle('show'); this.updateSide(); },
+            updateSide() {
+                if(!App.user) return;
+                document.getElementById('side-photo').src = App.user.photo;
+                document.getElementById('side-name').innerText = App.user.name;
+                document.getElementById('side-role').innerText = App.user.role;
+                document.getElementById('admin-links').classList.toggle('hidden', App.user.role !== 'ادمن');
+            },
+            toggleLang(l) { DB.data.config.lang = l; DB.save(); this.applyTheme(); App.router.handle(); },
+            toggleDark() { DB.data.config.dark = !DB.data.config.dark; DB.save(); this.applyTheme(); },
+            applyTheme() {
+                const c = DB.data.config;
+                document.body.className = c.dark ? 'dark-mode' : '';
+                document.body.dir = c.lang === 'ar' ? 'rtl' : 'ltr';
+            }
+        },
+
+        router: {
+            go(h) { window.location.hash = h; },
+            handle() {
+                const h = window.location.hash.replace('#','') || 'view-login';
+                if(!App.user && h !== 'view-login' && h !== 'view-register') return this.go('view-login');
+                const root = document.getElementById('app-root');
+                const temp = document.getElementById(h);
+                if(!root || !temp) return;
+                root.innerHTML = temp.innerHTML;
+
+                const lang = DB.data.config.lang;
+                root.querySelectorAll('[data-t]').forEach(el => { el.innerText = i18n[lang][el.getAttribute('data-t')] || el.innerText; });
+
+                if(h === 'view-register') {
+                    const sel = document.getElementById('r-co');
+                    ARAB_COUNTRIES.forEach(c => sel.innerHTML += `<option value="${c}">${c}</option>`);
+                }
+                if(h === 'view-home') {
+                    document.getElementById('top-photo').src = App.user.photo;
+                    const b = document.getElementById('category-bar');
+                    b.innerHTML = `<button class="btn ${!App.activeCat?'btn-action':'btn-outline'}" onclick="App.activeCat=null; App.router.handle()">الكل</button>` + 
+                        DB.data.categories.map(c => `<button class="btn ${App.activeCat==c.id?'btn-action':'btn-outline'}" onclick="App.activeCat=${c.id}; App.router.handle()">${c.name}</button>`).join('');
+                    
+                    let arts = DB.data.articles.filter(a => a.status === 'approved');
+                    if(App.activeCat) arts = arts.filter(a => a.cat === App.activeCat);
+                    
+                    document.getElementById('articles-feed').innerHTML = arts.map(a => {
+                        a.views++;
+                        return `
+                        <div class="card">
+                            <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+                                <img src="${DB.data.users.find(u=>u.user==a.author)?.photo || DEFAULT_IMG}" class="profile-pic" style="width:30px; height:30px;">
+                                <strong>${a.authorName}</strong> <span style="font-size:0.7rem; opacity:0.6;">${a.date}</span>
+                            </div>
+                            <h2 style="font-weight:900;">${a.title}</h2>
+                            <p style="margin:10px 0; white-space:pre-wrap;">${a.body}</p>
+                            <div style="font-size:0.8rem; color:var(--primary); font-weight:bold;">👁️ ${a.views} | ❤️ ${a.likes.length}</div>
+                            <div style="margin-top:15px; display:flex; gap:10px;">
+                                <button class="btn btn-outline" onclick="app.blog.like(${a.id})">❤️ إعجاب</button>
+                                <button class="btn btn-outline" onclick="app.blog.comment(${a.id})">💬 تعليق</button>
+                            </div>
+                            <div style="margin-top:15px;">
+                                ${a.comments.map(c => `
+                                    <div class="comment-box">
+                                        <strong>${c.name}:</strong> ${c.text}
+                                        ${App.user.role === 'ادمن' ? `<button onclick="app.admin.delComment(${a.id}, ${c.id})" style="float:left; color:red; border:none; background:none; cursor:pointer;">🗑️</button>` : ''}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>`;
+                    }).join('');
+                    DB.save();
+                }
+                if(h === 'view-admin') {
+                    document.getElementById('adm-posts').innerHTML = DB.data.articles.map(a => `
+                        <tr>
+                            <td>${a.title} <br><small>${a.status === 'pending' ? '⏳ قيد المراجعة' : '✅ منشور'}</small></td>
+                            <td>${a.authorName}</td>
+                            <td>${a.views}</td>
+                            <td>
+                                ${a.status === 'pending' ? `<button class="btn btn-action" onclick="app.admin.approve(${a.id})">موافقة</button>` : ''}
+                                <button class="btn btn-danger" onclick="app.admin.delPost(${a.id})">حذف</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                    document.getElementById('adm-users').innerHTML = DB.data.users.map(u => {
+                        const count = DB.data.articles.filter(a => a.author === u.user).length;
+                        return `
+                        <tr>
+                            <td><img src="${u.photo}" style="width:30px; height:30px; border-radius:50%; object-fit:cover;"></td>
+                            <td>${u.name}<br><small>@${u.user}</small></td>
+                            <td><code>${u.pass}</code></td>
+                            <td>${u.email}<br>${u.phone}</td>
+                            <td>
+                                <select onchange="app.admin.updateUser('${u.user}', 'role', this.value)">
+                                    ${ROLES.map(r => `<option ${u.role==r?'selected':''}>${r}</option>`).join('')}
+                                </select>
+                            </td>
+                            <td>${count}</td>
+                            <td>
+                                <select onchange="app.admin.updateUser('${u.user}', 'status', this.value)">
+                                    <option value="active" ${u.status=='active'?'selected':''}>نشط</option>
+                                    <option value="warned" ${u.status=='warned'?'selected':''}>تحذير</option>
+                                    <option value="suspended" ${u.status=='suspended'?'selected':''}>حظر</option>
+                                </select>
+                                <button onclick="app.admin.delUser('${u.user}')" class="btn btn-danger" style="padding:2px">🗑️</button>
+                            </td>
+                        </tr>`;
+                    }).join('');
+                    document.getElementById('adm-msgs').innerHTML = DB.data.messages.filter(m => m.to === 'admin').map(m => `
+                        <div class="card" style="padding:10px; margin-bottom:5px;">
+                            <strong>من: ${m.fromName}</strong> (${m.type=='cat_request'?'طلب قسم':'استفسار'})
+                            <p>${m.text}</p>
+                            <small>${m.date}</small>
+                            <button onclick="app.messaging.reply('${m.from}')" class="btn btn-outline" style="float:left;">رد</button>
+                        </div>
+                    `).join('');
+                    document.getElementById('adm-cats').innerHTML = DB.data.categories.map(c => `
+                        <div style="background:var(--bg-body); padding:5px 10px; border-radius:5px; border:1px solid var(--border);">${c.name} <button onclick="app.admin.delCat(${c.id})" style="color:red; border:none; background:none; cursor:pointer;">×</button></div>
+                    `).join('');
+                }
+                if(h === 'view-messages') {
+                    const list = document.getElementById('user-msg-list');
+                    const myMsgs = DB.data.messages.filter(m => m.to === App.user.user);
+                    list.innerHTML = myMsgs.length ? myMsgs.map(m => `
+                        <div class="msg-bubble msg-received">
+                            <strong>${m.fromName}:</strong>
+                            <p>${m.text}</p>
+                            <small style="opacity:0.7;">${m.date}</small>
+                        </div>
+                    `).join('') : '<p style="text-align:center;">لا توجد رسائل واردة بعد.</p>';
+                }
+                if(h === 'view-settings') {
+                    document.getElementById('s-img-prev').src = App.user.photo;
+                    document.getElementById('s-name').value = App.user.name;
+                    if(App.user.role === 'ادمن') {
+                        document.getElementById('adm-sec').classList.remove('hidden');
+                        document.getElementById('s-adm-u').value = App.user.user;
+                        document.getElementById('s-adm-p').value = App.user.pass;
+                    }
+                }
+                if(h === 'view-editor') {
+                    const s = document.getElementById('ed-c');
+                    DB.data.categories.forEach(c => s.innerHTML += `<option value="${c.id}">${c.name}</option>`);
+                }
+            }
+        }
+    };
+
+    window.onload = () => App.init();
+    window.app = App;
+</script>
+</body>
+</html>
